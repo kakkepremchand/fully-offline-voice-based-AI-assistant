@@ -1,0 +1,154 @@
+Here’s a step-by-step guide to set up your fully offline voice-based AI assistant using:
+    • 🧠 LM Studio with gemma-2-2b-it
+    • 🗣️ Whisper for speech-to-text (STT)
+    • 🔊 Coqui TTS for text-to-speech (TTS)
+    • 🖥️ A custom Python GUI (gui_chat.py with buttons)
+
+✅ 1. System Requirements
+Ensure you are using:
+    • OS: Ubuntu/Linux (you're using Lenovo IdeaPad on Ubuntu ✅)
+    • Python 3.10+
+    • Internet (temporarily needed to download models)
+    • Microphone and speaker working
+    • Sufficient RAM (>= 8GB recommended)
+
+🧰 2. Install Required Packages
+sudo apt update
+sudo apt install python3-pip python3-venv portaudio19-dev ffmpeg espeak build-essential -y
+pip install --upgrade pip
+Install Python packages:
+pip install sounddevice webrtcvad numpy requests scipy faster-whisper TTS
+For the GUI (tkinter):
+sudo apt install python3-tk
+
+🧠 3. LM Studio Setup
+Step 1: Download & Run LM Studio
+    • Download LM Studio .AppImage → make it executable:
+chmod +x LM_Studio.AppImage
+./LM_Studio.AppImage
+Step 2: Load the model
+In LM Studio:
+    • Search & download: gemma-2-2b-it (use smaller if low RAM)
+    • Set Server API Mode ON
+    • Note the endpoint: http://localhost:1234/v1/chat/completions
+Step 3: Test API
+curl http://localhost:1234/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "gemma-2-2b-it",
+    "messages": [{"role": "user", "content": "Hello"}],
+    "temperature": 0.7
+  }'
+✅ If you get a response, LLM is ready.
+
+🗣️ 4. Whisper (STT)
+Using faster-whisper (offline Whisper alternative):
+from faster_whisper import WhisperModel
+model = WhisperModel("base", compute_type="int8")
+segments, _ = model.transcribe("input.wav")
+Make sure your mic works (arecord -l to list devices).
+
+🔊 5. Coqui TTS
+Install and test:
+from TTS.api import TTS
+tts = TTS(model_name="tts_models/en/ljspeech/tacotron2-DDC")
+tts.tts_to_file("Hello there", file_path="out.wav")
+Play it:
+aplay out.wav
+
+🧠 6. Python Code
+A. live_chat.py (Voice interaction loop)
+You’ve written this already — using:
+    • listen() → record mic using VAD
+    • transcribe_audio() → Whisper
+    • query_llm() → LM Studio call
+    • speak() → Coqui TTS
+Ensure model name is correct (gemma-2-2b-it) and endpoint is reachable (localhost:1234 or IP).
+Update this in query_llm:
+def query_llm(prompt):
+    try:
+        response = requests.post(
+            "http://localhost:1234/v1/chat/completions",
+            headers={"Content-Type": "application/json"},
+            json={
+                "model": "gemma-2-2b-it",
+                "messages": [{"role": "user", "content": prompt}],
+                "temperature": 0.7
+            }
+        )
+        result = response.json()
+        return result["choices"][0]["message"]["content"].strip()
+    except Exception as e:
+        return f"Error contacting LLM: {str(e)}"
+
+B. gui_chat.py (Simple GUI with Button)
+Create gui_chat.py:
+import tkinter as tk
+from live_chat import listen, transcribe_audio, query_llm, speak
+
+def on_button_click():
+    audio_file = listen()
+    prompt = transcribe_audio(audio_file)
+    response = query_llm(prompt)
+    speak(response)
+
+root = tk.Tk()
+root.title("Offline Voice Assistant")
+
+button = tk.Button(root, text="🎤 Speak Now", font=("Helvetica", 16), command=on_button_click)
+button.pack(pady=40, padx=50)
+
+root.mainloop()
+
+📂 7. File Organization
+Place these files together in your home or any project folder:
+~/offline-voice-ai/
+├── gui_chat.py
+└── live_chat.py
+Run:
+cd ~/offline-voice-ai
+python3 gui_chat.py
+
+🧪 8. Troubleshooting
+Problem
+Fix
+ModuleNotFoundError: tkinter
+sudo apt install python3-tk
+"Error contacting LLM"
+Check LM Studio is running and model is loaded
+response['choices'][0] KeyError
+Wrong endpoint or model name
+
+If you want:
+✅ System tray icon
+✅ Multiple voices
+✅ Live subtitles
+✅ Offline GUI .deb package
+Let me know — I can extend this setup.
+Want me to zip this into a complete offline package template for you?
+
+
+
+COMMANDS
+
+pip install lmstudio
+pip uninstall lmstudio
+wget https://installers.lmstudio.ai/linux/x64/0.3.18-3/LM-Studio-0.3.18-3-x64.AppImage
+chmod +x LM_Studio.AppImage
+./LM_Studio.AppImage
+./LM-Studio-0.3.18-3-x64.AppImage
+chmod +x LM-Studio-0.3.18-3-x64.AppImage
+./LM-Studio-0.3.18-3-x64.AppImage
+sudo apt install libfuse2
+./LM-Studio-0.3.18-3-x64.AppImage
+./LM-Studio-0.3.18-3-x64.AppImage --appimage-extract
+sudo mv Downloads/results_finetune.jsonl /home/user/.lmstudio/models
+nano live_chat.py
+ls
+sudo apt update
+sudo apt install portaudio19-dev python3-pyaudio
+pip install sounddevice --force-reinstall
+python3 live_chat.py
+
+
+
